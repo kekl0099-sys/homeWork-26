@@ -18,14 +18,4 @@ public interface MovieService {
     List<Movie> sortByName(boolean ascending);
 
     List<Movie> sortByDirector(boolean ascending);
-
-    List<Movie> searchByActor(String actorName);
-
-    List<Movie> searchByDirector(String directorName);
-
-    List<Movie> searchByYear(int year);
-
-    List<Actor> getActors();
-
-    Map<String, String> getActorRoles(String actorName);
 }

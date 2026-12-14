@@ -1,17 +1,17 @@
 package model;
 
 public class Actor {
-    private String fullname;
+    private String fullName;
     private String role;
 
     public Actor() {}
 
-    public String getFullname() {
-        return fullname;
+    public String getFullName() {
+        return fullName;
     }
 
-    public void setFullname(String fullname) {
-        this.fullname = fullname;
+    public void setFullName(String fullname) {
+        this.fullName = fullname;
     }
 
     public String getRole() {

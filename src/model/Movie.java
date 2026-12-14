@@ -1,5 +1,7 @@
 package model;
 
+import java.util.List;
+
 public class Movie {
     private String name;
     private int year;
