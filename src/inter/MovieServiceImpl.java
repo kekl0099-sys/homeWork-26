@@ -208,5 +208,35 @@ public class MovieServiceImpl implements MovieService {
         }
         return result;
     }
+
+    @Override
+    public List<Movie> sortMovies(List<Movie> source, int field, boolean ascending) {
+        List<Movie> result = new ArrayList<>(source);
+
+        Comparator<Movie> comparator;
+
+        switch (field) {
+            case 1:
+                comparator = Comparator.comparingInt(Movie::getYear);
+                break;
+            case 2:
+                comparator = Comparator.comparing(Movie::getName, String.CASE_INSENSITIVE_ORDER);
+                break;
+            case 3:
+                comparator = Comparator.comparing(movie -> movie.getDirector().getFullName(), String.CASE_INSENSITIVE_ORDER);
+                break;
+
+            default:
+                return result;
+        }
+
+        if (!ascending) {
+            comparator = comparator.reversed();
+        }
+
+        result.sort(comparator);
+
+        return result;
+    }
 }
 

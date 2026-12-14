@@ -29,5 +29,5 @@ public interface MovieService {
 
     List<Actor> getActors();
 
-
+    List<Movie> sortMovies(List<Movie> source, int field, boolean ascending);
 }
