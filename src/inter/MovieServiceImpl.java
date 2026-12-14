@@ -1,12 +1,8 @@
 package inter;
 
-import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import inter.MovieService;
 import model.Movie;
 import model.MovieCollection;
-import model.Actor;
-
 import java.io.File;
 import java.util.*;
 
@@ -17,6 +13,13 @@ public class MovieServiceImpl implements MovieService {
     @Override
     public void loadMovies(String path) {
         try {
+            File file = new File(path);
+
+            if (!file.exists()) {
+                System.out.println("Файл не найден: " + file.getAbsolutePath());
+                return;
+            }
+
             ObjectMapper mapper = new ObjectMapper();
 
             MovieCollection collection = mapper.readValue(
@@ -24,8 +27,13 @@ public class MovieServiceImpl implements MovieService {
                     MovieCollection.class
             );
 
+            if (collection == null || collection.getMovies() == null) {
+                System.out.println("В JSON нет списка фильмов");
+                return;
+            }
+
             movies = collection.getMovies();
-            System.out.println("Фильмы успешно загружены!");
+            System.out.println("Фильмы успешно загружены");
 
         } catch (Exception e) {
             System.out.println("Ошибка загрузки JSON: " + e.getMessage());
@@ -43,7 +51,7 @@ public class MovieServiceImpl implements MovieService {
         List<Movie> result = new ArrayList<>();
 
         for (Movie movie : movies) {
-            if (movie.getName().equalsIgnoreCase(name) || (movie.getName().toLowerCase().contains(name.toLowerCase()))) {
+            if (movie.getName() != null && movie.getName().toLowerCase().contains(name.toLowerCase())) {
                 result.add(movie);
             }
         }
@@ -53,17 +61,41 @@ public class MovieServiceImpl implements MovieService {
 
     @Override
     public List<Movie> sortByYear(boolean ascending) {
-        return List.of();
+        List<Movie> result = new ArrayList<>(movies);
+        Comparator<Movie> comparator = Comparator.comparingInt(Movie::getYear);
+
+        if (!ascending) {
+            comparator = comparator.reversed();
+        }
+
+        result.sort(comparator);
+        return result;
     }
 
     @Override
     public List<Movie> sortByName(boolean ascending) {
-        return List.of();
+        List<Movie> result = new ArrayList<>(movies);
+        Comparator<Movie> comparator = Comparator.comparing(Movie::getName, String.CASE_INSENSITIVE_ORDER);
+
+        if (!ascending) {
+            comparator = comparator.reversed();
+        }
+
+        result.sort(comparator);
+        return result;
     }
 
     @Override
     public List<Movie> sortByDirector(boolean ascending) {
-        return List.of();
+        List<Movie> result = new ArrayList<>(movies);
+        Comparator<Movie> comparator = Comparator.comparing(movie -> movie.getDirector().getFullName(), String.CASE_INSENSITIVE_ORDER);
+
+        if (!ascending) {
+            comparator = comparator.reversed();
+        }
+
+        result.sort(comparator);
+        return result;
     }
 
 

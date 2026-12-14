@@ -1,10 +1,8 @@
 package inter;
 
-import model.Actor;
 import model.Movie;
 
 import java.util.List;
-import java.util.Map;
 
 public interface MovieService {
     void loadMovies(String path);
