@@ -1,6 +1,7 @@
 package inter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import model.Actor;
 import model.Movie;
 import model.MovieCollection;
 import java.io.File;
@@ -9,6 +10,11 @@ import java.util.*;
 public class MovieServiceImpl implements MovieService {
 
     private List<Movie> movies = new ArrayList<>();
+
+    private Map<String, List<Movie>> actorMovies = new HashMap<>();
+    private Map<String, List<Movie>> directorMovies = new HashMap<>();
+    private Map<Integer, List<Movie>> yearMovies = new HashMap<>();
+
 
     @Override
     public void loadMovies(String path) {
@@ -33,10 +39,32 @@ public class MovieServiceImpl implements MovieService {
             }
 
             movies = collection.getMovies();
+            buildMaps();
             System.out.println("Фильмы успешно загружены");
 
         } catch (Exception e) {
             System.out.println("Ошибка загрузки JSON: " + e.getMessage());
+        }
+    }
+
+    public void buildMaps() {
+        actorMovies.clear();
+        directorMovies.clear();
+        yearMovies.clear();
+
+        for (Movie movie : movies) {
+            if (movie.getCast() != null) {
+                for (Actor actor : movie.getCast()) {
+                    actorMovies.computeIfAbsent(actor.getFullName(),  k -> new ArrayList<>()).add(movie);
+                }
+            }
+
+            if (movie.getDirector() != null && movie.getDirector().getFullName() != null) {
+                String direct = movie.getDirector().getFullName();
+                directorMovies.computeIfAbsent(direct, k -> new ArrayList<>()).add(movie);
+            }
+
+            yearMovies.computeIfAbsent(movie.getYear(), k -> new ArrayList<>()).add(movie);
         }
     }
 
@@ -98,46 +126,87 @@ public class MovieServiceImpl implements MovieService {
         return result;
     }
 
+    @Override
+    public List<Movie> searchByActor(String actor) {
+        Set<Movie> result = new LinkedHashSet<>();
 
-    public List<Movie> searchByYear(boolean ascending) {
-        List<Movie> result = new ArrayList<>(movies);
+        for(Map.Entry<String, List<Movie>> entry : actorMovies.entrySet()) {
+            if (entry.getKey() != null && entry.getKey().toLowerCase().contains(actor.toLowerCase())) {
+                result.addAll(entry.getValue());
+            }
+        }
+        return new ArrayList<>(result);
 
-        Comparator<Movie> comparator = Comparator.comparingInt(Movie::getYear);
+    }
 
-        if (!ascending) {
-            comparator = comparator.reversed();
+    @Override
+    public List<Movie> searchByYear(int year) {
+        return new ArrayList<>(yearMovies.getOrDefault(year, Collections.emptyList()));
+    }
+
+    @Override
+    public List<Movie> searchByDirector(String directorName) {
+        Set<Movie> result = new LinkedHashSet<>();
+
+        for (Map.Entry<String, List<Movie>> entry : directorMovies.entrySet()) {
+            if (entry.getKey().toLowerCase().contains(directorName.toLowerCase())) {
+                result.addAll(entry.getValue());
+            }
+        }
+        return new ArrayList<>(result);
+    }
+
+    @Override
+    public Map<String, String> getActorRoles(String actorName) {
+        Map<String, String> result = new LinkedHashMap<>();
+
+        for (Movie movie : searchByActor(actorName)) {
+            if (movie.getCast() == null) {
+                continue;
+            }
+
+            for (Actor actor : movie.getCast()) {
+                if (actor.getFullName() != null && actor.getFullName().toLowerCase().contains(actorName.toLowerCase())) {
+                    result.put(movie.getName(), actor.getRole());
+                }
+            }
         }
 
-        result.sort(comparator);
         return result;
     }
 
+    public List<Actor> getActors() {
+        Map<String, Set<String>> uniqueActors = new HashMap<>();
 
-    public List<Movie> searchByName(boolean ascending){
-        List<Movie> result = new ArrayList<>(movies);
+        for (Movie movie : movies) {
+            if (movie.getCast() == null) {
+                continue;
+            }
 
-        Comparator<Movie> comparator = Comparator.comparing(Movie::getName, String.CASE_INSENSITIVE_ORDER);
+            for (Actor actor : movie.getCast()) {
+                if (actor.getFullName() == null) {
+                    continue;
+                }
 
-        if (!ascending) {
-            comparator = comparator.reversed();
+                uniqueActors.computeIfAbsent(actor.getFullName(), k -> new TreeSet<>()).add(actor.getRole());
+            }
         }
 
-        result.sort(comparator);
-        return result;
-    }
+        List<String> names = new ArrayList<>(uniqueActors.keySet());
 
+        names.sort(String.CASE_INSENSITIVE_ORDER);
 
-    public List<Movie> searchByDirector(boolean ascending){
-        List<Movie> result = new ArrayList<>(movies);
+        List<Actor> result = new ArrayList<>();
 
-        Comparator<Movie> comparator = Comparator.comparing(movie -> movie.getDirector().getFullName(), String.CASE_INSENSITIVE_ORDER);
+        for (String name : names) {
+            Actor actor = new Actor();
 
-        if (!ascending) {
-            comparator = comparator.reversed();
+            actor.setFullName(name);
+            actor.setRole(String.join(", ", uniqueActors.get(name)));
+
+            result.add(actor);
         }
-
-        result.sort(comparator);
         return result;
     }
-
 }
+
